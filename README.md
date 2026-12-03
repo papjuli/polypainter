@@ -131,6 +131,14 @@ It also draws the nets, unpainted, to look at or print: each one as an SVG
 image and an A4 PDF in `previews/`, and all of them in `previews/nets.pdf`.
 `--draw-only` draws the saved nets again without laying them out.
 
+The app finds the symmetry groups with floating point numbers. Python can
+check them against exact ones, and print each group's elements sorted by what
+they do:
+
+```sh
+.venv/bin/python tools/check_groups.py
+```
+
 ## How it works
 
 - `src/groups.js` builds the octahedral and icosahedral symmetry groups as
@@ -161,6 +169,16 @@ image and an A4 PDF in `previews/`, and all of them in `previews/nets.pdf`.
   its motion after which it has the same shape again, moved along by one
   tetrahedron, and the symmetries of its surface laid flat, which are found
   face by face across the edges.
+- `tools/point_groups.py` works out the same named groups exactly, each as
+  all the products of a few generators. The entries of their matrices are
+  numbers a + bφ, with fractions a and b and φ the golden ratio
+  (`tools/golden.py`), so two matrices are the same exactly when they are
+  equal, with no rounding. `tools/check_groups.py` checks the app's groups
+  against them, read from the app by `tools/groups.mjs`: that each solid
+  offers the groups that take its vertices to its vertices, with the right
+  elements, and that the face maps fit faces onto faces and combine as the
+  symmetries do. A kaleidocycle's symmetries have face maps only, so for its
+  groups it checks that combining two symmetries gives another one in the group.
 - `src/painter.js` keeps the paint in a texture atlas with one cell per face. A
   dab paints where a small ball meets the surface, and is drawn once for every
   element of the chosen group. On a kaleidocycle, whose surface lies flat

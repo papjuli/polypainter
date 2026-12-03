@@ -27,6 +27,14 @@ python3 -m venv .venv
 
 Run it as a script from the repo root: the tools import each other as top-level modules (`from unfold import ...`). It writes `src/nets/<id>.json` (committed) and unpainted previews to `previews/` (gitignored). The unfolding uses a seeded RNG, so unchanged inputs produce identical JSON on one machine. Across machines, ties between equally good turns of a piece can break differently: rebuilding everything here changes `great-dodecahedron.json` even from unchanged code, so restore it with `git checkout` unless the change concerns it.
 
+The symmetry groups have a separate Python check, which is not part of `npm test`. Run it the same way, from the repo root:
+
+```sh
+.venv/bin/python tools/check_groups.py              # check the app's groups against exact ones (a few seconds)
+```
+
+`tools/point_groups.py` generates the named point groups exactly from a few generators each, with matrix entries a + bφ from `tools/golden.py`, so matrices go into sets and dicts without rounding. `tools/check_groups.py` reads the app's groups through `tools/groups.mjs` and checks group orders, the matrices in `src/groups.js`, which groups each solid offers, and that face maps fit faces and compose like the group. Kaleidocycle groups have no matrices, so for them it checks that they are closed under composition. It also prints each group's conjugacy classes. Run it after changing `src/groups.js`, `src/symmetry.js` or how the solids are placed.
+
 Pushing to `main` deploys to GitHub Pages via `.github/workflows/deploy.yml`. `vite.config.js` sets `base: './'` so the build works from a subpath.
 
 ## Architecture

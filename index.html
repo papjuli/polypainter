@@ -86,6 +86,15 @@
       <label class="checkbox"><input id="show-edges" type="checkbox" checked /> Show edges</label>
 
       <div class="actions">
+        <button id="save-painting" type="button" title="Download the painting as a file to open in PolyPainter again">
+          Save painting
+        </button>
+        <button id="open-painting" type="button" title="Open a painting saved from PolyPainter, or drop its file on the page">
+          Open painting
+        </button>
+      </div>
+      <input id="painting-file" type="file" accept=".json,application/json" hidden />
+      <div class="actions">
         <button id="export-net" type="button" aria-haspopup="dialog" aria-controls="export-dialog">
           Export net
         </button>
@@ -93,7 +102,7 @@
           Export 3D model
         </button>
       </div>
-      <p id="model-status" class="note" role="status" aria-live="polite"></p>
+      <p id="file-status" class="note" role="status" aria-live="polite"></p>
     </aside>
 
     <footer class="status">
@@ -135,7 +144,7 @@
           Whatever you paint is repeated all over the solid by some of its symmetries,
           so a single stroke can become a pattern of 12, 60 or even 120 matching strokes.
           When you're done, you can export the solid as a net to print, cut out and fold
-          into a paper model, or as a 3D model.
+          into a paper model, or as a 3D model, and save the painting to open again later.
         </p>
         <p>
           It was inspired by <cite>M.C. Escher Kaleidocycles</cite> by Doris Schattschneider and Wallace

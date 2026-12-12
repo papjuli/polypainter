@@ -4,6 +4,7 @@ import { cutFile } from './cutfile.js';
 import { modelFile } from './model.js';
 import { PIXELS_PER_MM, drawNet, findHoles } from './net.js';
 import { BASE_COLOR, Painter, createAtlasLayout } from './painter.js';
+import { paintingFile, readPaintingFile } from './paintingfile.js';
 import { setPixelsPerMeter } from './png.js';
 import { POLYHEDRA, atTurn, faceAt, toFaceCoordinates } from './polyhedra.js';
 import { SHAPES, SHAPE_DISTANCE, shapeIndex } from './shapes.js';
@@ -62,7 +63,10 @@ const exportDialog = document.getElementById('export-dialog');
 const exportForm = document.getElementById('export-form');
 const exportStatus = document.getElementById('export-status');
 const exportModelButton = document.getElementById('export-model');
-const modelStatus = document.getElementById('model-status');
+const savePaintingButton = document.getElementById('save-painting');
+const openPaintingButton = document.getElementById('open-painting');
+const paintingInput = document.getElementById('painting-file');
+const fileStatus = document.getElementById('file-status');
 const aboutDialog = document.getElementById('about-dialog');
 const aboutBody = document.getElementById('about-body');
 
@@ -693,7 +697,7 @@ exportForm.addEventListener('submit', async (event) => {
 
 exportModelButton.addEventListener('click', async () => {
   exportModelButton.disabled = true;
-  modelStatus.textContent = '';
+  fileStatus.textContent = '';
   try {
     await afterNextPaint();
     // Read together, before anything else can run, so the texture matches
@@ -711,10 +715,73 @@ exportModelButton.addEventListener('click', async () => {
     });
     download(new Blob([glb], { type: 'model/gltf-binary' }), `polypainter-${polyhedron.id}.glb`);
   } catch (error) {
-    modelStatus.textContent = 'Export failed: ' + error.message;
+    fileStatus.textContent = 'Export failed: ' + error.message;
   } finally {
     exportModelButton.disabled = false;
   }
+});
+
+savePaintingButton.addEventListener('click', async () => {
+  savePaintingButton.disabled = true;
+  fileStatus.textContent = '';
+  try {
+    // The painting is read at once, so it is saved as it stands now, even if
+    // the user goes on painting or switches solids during the save.
+    const { painting } = current;
+    const text = await paintingFile(painting);
+    download(new Blob([text], { type: 'application/json' }), `polypainter-${painting.polyhedron.id}.json`);
+  } catch (error) {
+    fileStatus.textContent = 'Saving failed: ' + error.message;
+  } finally {
+    savePaintingButton.disabled = false;
+  }
+});
+
+// Opens a saved painting on its solid, which may be another than the one on
+// show. Opening is a step in the painting's history, like clearing it: the
+// opened actions go after a clear of whatever was painted, so undo takes
+// them back one by one and then brings back what was there before.
+async function openPainting(file) {
+  fileStatus.textContent = '';
+  let opened;
+  try {
+    opened = await readPaintingFile(await file.text(), [...solids.values()].map((solid) => solid.painting));
+  } catch (error) {
+    fileStatus.textContent = `Could not open ${file.name}. ${error.message}`;
+    return;
+  }
+  runCommand(() => {
+    const { painting, group, turn, history } = opened;
+    const painted = (painting.history.at(-1)?.type ?? 'clear') !== 'clear';
+    painting.history = [...painting.history, ...(painted ? [{ type: 'clear' }] : []), ...history];
+    painting.redoStack = [];
+    painting.group = group;
+    painting.turn = turn;
+    select(painting.polyhedron.id);
+  });
+}
+
+openPaintingButton.addEventListener('click', () => paintingInput.click());
+paintingInput.addEventListener('change', () => {
+  const [file] = paintingInput.files;
+  // Emptied, so that choosing the same file again opens it again.
+  paintingInput.value = '';
+  if (file) openPainting(file);
+});
+
+// A file dropped anywhere on the page opens as a painting. The browser would
+// otherwise show the file in place of the page, losing every painting. The
+// painting stays as it is behind a dialog, as with the keyboard shortcuts.
+window.addEventListener('dragover', (event) => {
+  if (!event.dataTransfer.types.includes('Files')) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = 'copy';
+});
+window.addEventListener('drop', (event) => {
+  if (!event.dataTransfer.types.includes('Files')) return;
+  event.preventDefault();
+  const [file] = event.dataTransfer.files;
+  if (file && !exportDialog.open && !aboutDialog.open) openPainting(file);
 });
 
 // A screenshot shows the solid alone on a transparent background, framed by

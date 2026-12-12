@@ -170,9 +170,9 @@ function pixelAt(regions, width, f, u, v) {
 // of the old color.
 //
 // Returns { runs, rim }: the covered pixels as a list of [start, end) runs of
-// pixel indices, and the rim as `pixels`, their indices, and `colors`, the
-// colors they take, as linear RGBA with the alpha premultiplied. Each face's
-// margin in the atlas is filled out from its edges.
+// pixel indices, and the rim as `pixels`, their indices in increasing order,
+// and `colors`, the colors they take, as linear RGBA with the alpha
+// premultiplied. Each face's margin in the atlas is filled out from its edges.
 export function floodFill(polyhedron, layout, pixels, seeds, color) {
   const { width, height } = layout;
   const regions = faceRegions(polyhedron, layout);
@@ -333,12 +333,14 @@ export function floodFill(polyhedron, layout, pixels, seeds, color) {
     }
   });
 
+  // The rim goes in order of pixel index, like the runs, so that a saved
+  // painting can pack both as the small steps between them.
   const rimPixels = [];
   const colors = [];
-  for (const [i, rimColor] of rimColors) {
+  for (const i of [...rimColors.keys()].sort((a, b) => a - b)) {
     if (mask[i] !== BLENDED) continue;
     rimPixels.push(i);
-    colors.push(...rimColor);
+    colors.push(...rimColors.get(i));
     mask[i] = UNTOUCHED;
   }
 

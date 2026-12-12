@@ -66,6 +66,13 @@ Try it here: **https://papjuli.github.io/polypainter/**.
 - Ctrl+S (Cmd+S on a Mac) saves a screenshot: a 2048 × 2048 PNG of the solid
   as you see it, centered, on a transparent background. The brush rings are
   left out.
+- Save painting downloads the painting on the solid you're looking at as a
+  file, such as `polypainter-cube.json`, to open here again later with Open
+  painting, or by dropping it on the page. It opens on its own solid, with
+  the symmetry it had, and a kaleidocycle at the turn it was saved at. It
+  keeps every stroke, line, stamp and fill since the last Clear, so they can
+  still be undone one by one, and undoing past them brings back what you had
+  painted before opening it.
 - Export net opens a menu to choose glue tabs or rectangular tabs
   that assemble without glue. The
   painted solid downloads on an A4 page as a PNG to print at 100% scale. Cut
@@ -113,7 +120,7 @@ Try it here: **https://papjuli.github.io/polypainter/**.
 npm install
 npm run dev      # start the dev server
 npm run build    # production build in dist/
-npm test         # check the nets, 3D models, kaleidocycles, stamps, lines and fills of all solids
+npm test         # check the nets, 3D models, kaleidocycles, stamps, lines, saved paintings and fills of all solids
 ```
 
 The nets are laid out ahead of time in Python and saved in `src/nets/`, so
@@ -228,6 +235,13 @@ they do:
   `src/png.js` sets the PNG's pixel size so it prints at the size of the page.
   The holes are traced from the net drawn on the page, by marching squares in
   `src/contours.js`.
+- `src/paintingfile.js` saves a painting as a JSON file of its history since
+  the last clear: what the painter keeps of each stroke, stamp and fill, with
+  the symmetry groups and shapes named by id. The long lists of numbers, a
+  stroke's points and a fill's pixels, are packed as bytes, compressed and
+  written as base64, which keeps them exact and the file small. Opening
+  the file puts the actions back after a clear, and the texture is drawn
+  again from them, as after undo.
 - `src/model.js` writes the painted solid as a binary glTF file: the corners
   of each face with their places in the texture atlas, split into
   triangles, and the atlas as a PNG image, clipped where the paint is

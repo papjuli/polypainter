@@ -472,12 +472,12 @@ input[type='range'] {
 }
 
 /* Shown even on phones, where the other notes are hidden, since it reports
-   a failed export. */
-#model-status {
+   a failed export or a file that didn't open. */
+#file-status {
   display: block;
 }
 
-#model-status:empty {
+#file-status:empty {
   display: none;
 }
 
